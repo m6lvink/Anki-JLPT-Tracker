@@ -1,4 +1,7 @@
-from aqt import mw, gui_hooks
+'''
+JLPT Tracker add-on
+'''
+from aqt import mw
 from aqt.qt import *
 from aqt.utils import showInfo
 from anki.hooks import addHook
@@ -171,3 +174,4 @@ def showDashboard():
 action = QAction("JLPT Progress", mw)
 action.triggered.connect(showDashboard)
 mw.form.menuTools.addAction(action)
+
