@@ -1,4 +1,4 @@
-from aqt import mw
+from aqt import mw, gui_hooks
 from aqt.qt import *
 from aqt.utils import showInfo
 from anki.hooks import addHook
