@@ -2,90 +2,93 @@ import json
 import os
 from datetime import datetime
 
-# Helper functions for progress tracking
-
 def getTimestamp():
+    # Return YYYY-MM-DD
     return datetime.now().strftime("%Y-%m-%d")
 
-def saveSnapshot(vocabCount, grammarCount, dataFile):
-    # Load existing history
-    history = []
-    if os.path.exists(dataFile):
-        with open(dataFile, 'r') as f:
-            data = json.load(f)
-            history = data.get('history', [])
+def saveSnapshot(vocabCount, grammarCount, dataFilePath):
+    # Append stats to history
+    historyList = []
+    directoryPath = os.path.dirname(dataFilePath)
     
-    # Add new snapshot
-    snapshot = {
-        'date': getTimestamp(),
-        'vocab': vocabCount,
-        'grammar': grammarCount
-    }
-    history.append(snapshot)
+    os.makedirs(directoryPath, exist_ok=True)
     
-    # Save updated history
-    with open(dataFile, 'w') as f:
-        json.dump({'history': history}, f, indent=2)
+    isFilePresent = os.path.exists(dataFilePath)
+    if isFilePresent:
+        try:
+            with open(dataFilePath, 'r', encoding='utf-8') as fileObj:
+                dataMap = json.load(fileObj)
+                historyList = dataMap.get('history', [])
+        except:
+            historyList = []
+    
+    currentDate = getTimestamp()
+    hasEntryForToday = False
+    
+    if len(historyList) > 0:
+        lastEntry = historyList[-1]
+        if lastEntry['date'] == currentDate:
+            hasEntryForToday = True
+            
+    if hasEntryForToday:
+        historyList[-1]['vocab'] = vocabCount
+        historyList[-1]['grammar'] = grammarCount
+    else:
+        newEntry = {
+            'date': currentDate,
+            'vocab': vocabCount,
+            'grammar': grammarCount
+        }
+        historyList.append(newEntry)
+    
+    # Cap size
+    if len(historyList) > 365:
+        historyList = historyList[-365:]
 
-def getProgressHistory(dataFile):
-    if not os.path.exists(dataFile):
+    with open(dataFilePath, 'w', encoding='utf-8') as fileObj:
+        json.dump({'history': historyList}, fileObj, indent=2)
+
+def getProgressHistory(dataFilePath):
+    # Read history safely
+    if not os.path.exists(dataFilePath):
         return []
-    
-    with open(dataFile, 'r') as f:
-        data = json.load(f)
-        return data.get('history', [])
+        
+    try:
+        with open(dataFilePath, 'r', encoding='utf-8') as fileObj:
+            dataMap = json.load(fileObj)
+            return dataMap.get('history', [])
+    except:
+        return []
 
-def calculateGrowthRate(history):
-    # Calculate cards added per day
-    if len(history) < 2:
+def calculateGrowthRate(historyList):
+    # Average daily increase over 2 weeks
+    if len(historyList) < 2:
         return 0
     
-    first = history[0]
-    last = history[-1]
+    subsetList = historyList[-14:]
+    firstEntry = subsetList[0]
+    lastEntry = subsetList[-1]
     
-    totalCards = (last['vocab'] + last['grammar']) - (first['vocab'] + first['grammar'])
+    totalStart = firstEntry['vocab'] + firstEntry['grammar']
+    totalEnd = lastEntry['vocab'] + lastEntry['grammar']
+    diff = totalEnd - totalStart
     
-    # Simple days calculation
-    days = len(history)
+    dStart = datetime.strptime(firstEntry['date'], "%Y-%m-%d")
+    dEnd = datetime.strptime(lastEntry['date'], "%Y-%m-%d")
+    days = (dEnd - dStart).days
     
-    return totalCards / days if days > 0 else 0
+    if days > 0:
+        return diff / days
+    return 0
 
-def estimateCompletionDate(currentCount, targetCount, dailyRate):
-    # Estimate days to reach target
-    if dailyRate <= 0:
-        return "Unknown"
+def estimateCompletionDate(curr, target, rate):
+    # String estimation
+    if rate <= 0: return "Unknown"
     
-    remaining = targetCount - currentCount
-    if remaining <= 0:
-        return "Complete"
+    remaining = target - curr
+    if remaining <= 0: return "Complete!"
     
-    days = remaining / dailyRate
+    days = remaining / rate
+    if days > 365: return "> 1 year"
+    
     return f"{int(days)} days"
-
-def categorizeByFrequency(notes):
-    # Placeholder for frequency-based categorization
-    # Future: use JLPT word lists to categorize
-    categories = {
-        'N5': 0,
-        'N4': 0,
-        'N3': 0,
-        'N2': 0,
-        'N1': 0,
-        'unknown': 0
-    }
-    
-    for note in notes:
-        # Simple categorization based on tags
-        tags = note.tags
-        foundLevel = False
-        
-        for level in ['N5', 'N4', 'N3', 'N2', 'N1']:
-            if level.lower() in [t.lower() for t in tags]:
-                categories[level] += 1
-                foundLevel = True
-                break
-        
-        if not foundLevel:
-            categories['unknown'] += 1
-    
-    return categories
