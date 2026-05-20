@@ -25,5 +25,6 @@ DEFAULT_USER_CONFIG = {
     "grammarColor": "#2196F3",
     "trackedDeckIds": [],
     "minimized": False,
-    "backgroundOpacity": 1.0
+    "backgroundOpacity": 1.0,
+    "trackingMode": "both"
 }
