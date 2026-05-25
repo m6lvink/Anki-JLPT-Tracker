@@ -1,6 +1,3 @@
-'''
-JLPT Tracker Anki Add-on
-'''
 from aqt import mw, gui_hooks
 from aqt.qt import *
 import json
