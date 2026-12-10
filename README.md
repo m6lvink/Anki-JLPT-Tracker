@@ -54,3 +54,6 @@ An Anki 2.1+ add-on that tracks your card progress against JLPT (Japanese Langua
 ## License
 
 MIT License
+
+## Author
+Built by [Melvin Kaneshiro](https://melvinkaneshiro.com).
